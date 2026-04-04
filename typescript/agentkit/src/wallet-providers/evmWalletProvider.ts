@@ -84,8 +84,18 @@ export abstract class EvmWalletProvider extends WalletProvider {
 
           case "eth_signTypedData_v4": {
             const [, typedDataJson] = args.params as [string, string];
-            const typedData =
-              typeof typedDataJson === "string" ? JSON.parse(typedDataJson) : typedDataJson;
+            let typedData;
+            if (typeof typedDataJson === "string") {
+              try {
+                typedData = JSON.parse(typedDataJson);
+              } catch (error) {
+                throw new Error(
+                  `Failed to parse typed data JSON: ${error instanceof Error ? error.message : "Invalid JSON"}`
+                );
+              }
+            } else {
+              typedData = typedDataJson;
+            }
             return this.signTypedData(typedData);
           }
 
@@ -139,27 +149,29 @@ export abstract class EvmWalletProvider extends WalletProvider {
   /**
    * Wait for a transaction receipt.
    *
-   * @param txHash - The transaction hash.
+   * @param txHash - The transaction hash to wait for.
    * @returns The transaction receipt.
    */
   abstract waitForTransactionReceipt(txHash: `0x${string}`): Promise<any>;
 
   /**
+   * Get the public client.
+   *
+   * @returns The public client.
+   */
+  abstract getPublicClient(): PublicClient;
+
+  /**
    * Read a contract.
    *
    * @param params - The parameters to read the contract.
-   * @returns The response from the contract.
+   * @returns The result of the contract read.
    */
   abstract readContract<
     const abi extends Abi | readonly unknown[],
     functionName extends ContractFunctionName<abi, "pure" | "view">,
-    const args extends ContractFunctionArgs<abi, "pure" | "view", functionName>,
+    args extends ContractFunctionArgs<abi, "pure" | "view", functionName>,
   >(
     params: ReadContractParameters<abi, functionName, args>,
   ): Promise<ReadContractReturnType<abi, functionName, args>>;
-
-  /**
-   * Get the underlying Viem PublicClient for read-only blockchain operations.
-   */
-  abstract getPublicClient(): PublicClient;
 }
