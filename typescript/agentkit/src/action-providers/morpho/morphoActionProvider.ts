@@ -147,7 +147,7 @@ This tool allows withdrawing assets from a Morpho Vault. It takes:
    * @returns True if the Morpho action provider supports the network, false otherwise.
    */
   supportsNetwork = (network: Network) =>
-    network.protocolFamily === "evm" && SUPPORTED_NETWORKS.includes(network.networkId!);
+    network.protocolFamily === "evm" && SUPPORTED_NETWORKS.includes(network.networkId ?? "");
 }
 
 export const morphoActionProvider = () => new MorphoActionProvider();
