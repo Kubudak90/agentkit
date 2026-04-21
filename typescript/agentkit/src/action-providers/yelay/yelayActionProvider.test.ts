@@ -137,6 +137,29 @@ describe("YelayActionProvider", () => {
         } as Network),
       ).toBe(false);
     });
+
+    it("should throw error when wallet network chainId is undefined", async () => {
+      const walletWithoutChainId = {
+        ...mockWallet,
+        getNetwork: jest.fn().mockReturnValue({ protocolFamily: "evm" }),
+      } as unknown as jest.Mocked<EvmWalletProvider>;
+
+      await expect(provider.getVaults(walletWithoutChainId)).rejects.toThrow(
+        "Wallet network chainId is undefined",
+      );
+    });
+
+    it("should throw error when wallet network chainId is unsupported", async () => {
+      const walletWithUnsupportedChainId = {
+        ...mockWallet,
+        getNetwork: jest.fn().mockReturnValue({ protocolFamily: "evm", chainId: "999999" }),
+      } as unknown as jest.Mocked<EvmWalletProvider>;
+
+      await expect(provider.getVaults(walletWithUnsupportedChainId)).rejects.toThrow(
+        "Unsupported chainId: 999999",
+      );
+    });
+
   });
 
   describe("getVaults action", () => {
