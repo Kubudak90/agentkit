@@ -46,7 +46,12 @@ from another wallet and provide the user with your wallet details.`,
     args: z.infer<typeof RequestFaucetFundsV2Schema>,
   ): Promise<string> {
     const network = walletProvider.getNetwork();
-    const networkId = network.networkId!;
+    const networkId = network.networkId;
+
+    if (!networkId) {
+      throw new Error("networkId is required but was not provided by the wallet");
+    }
+
     const address = walletProvider.getAddress();
 
     const cdpClient = getCdpClient(walletProvider);
@@ -58,14 +63,12 @@ from another wallet and provide the user with your wallet details.`,
   }
 
   /**
-   * Checks if the CDP action provider supports the given network.
+   * Checks if the CDP API action provider supports the given network.
    *
-   * NOTE: Network scoping is done at the action implementation level
-   *
-   * @param _ - The network to check.
-   * @returns True if the CDP action provider supports the network, false otherwise.
+   * @param _network - The network to check.
+   * @returns True if the CDP API action provider supports the network.
    */
-  supportsNetwork = (_: Network) => true;
+  supportsNetwork = (_network: Network) => true;
 }
 
 export const cdpApiActionProvider = () => new CdpApiActionProvider();

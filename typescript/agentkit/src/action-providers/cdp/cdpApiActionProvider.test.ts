@@ -87,6 +87,16 @@ describe("CDP API Action Provider", () => {
       expect(result).toContain("signature123");
     });
 
+    it("should throw error for missing networkId", async () => {
+      const mockNetwork = { protocolFamily: "evm" };
+      mockWalletProvider.getNetwork.mockReturnValue(mockNetwork as any);
+      mockWalletProvider.getClient.mockReturnValue(mockCdpClient);
+
+      await expect(actionProvider.faucet(mockWalletProvider, { assetId: "eth" })).rejects.toThrow(
+        "networkId is required but was not provided by the wallet",
+      );
+    });
+
     it("should throw error for unsupported EVM network", async () => {
       const mockNetwork = { protocolFamily: "evm", networkId: "ethereum-mainnet" };
       mockWalletProvider.getNetwork.mockReturnValue(mockNetwork as any);
