@@ -39,6 +39,28 @@ export class YelayActionProvider extends ActionProvider<EvmWalletProvider> {
   }
 
   /**
+   * Safely retrieves and validates the chainId from the wallet's network.
+   *
+   * @param wallet - The wallet instance to get chainId from
+   * @returns The validated chainId
+   * @throws Error if chainId is missing or unsupported
+   */
+  private getChainId(wallet: EvmWalletProvider): ChainId {
+    const network = wallet.getNetwork();
+    const chainId = network.chainId;
+
+    if (!chainId) {
+      throw new Error("chainId is required but was not provided by the wallet");
+    }
+
+    if (!SUPPORTED_CHAIN_IDS.includes(chainId)) {
+      throw new Error(`Unsupported chainId: ${chainId}`);
+    }
+
+    return chainId as ChainId;
+  }
+
+  /**
    * Gets the details of the Yelay vaults with their last week APY.
    *
    * @param wallet - The wallet instance to get chainId
@@ -54,7 +76,7 @@ export class YelayActionProvider extends ActionProvider<EvmWalletProvider> {
     let vaultAPYsResponse: Response;
 
     try {
-      const chainId = wallet.getNetwork().chainId!;
+      const chainId = this.getChainId(wallet);
       [vaultsResponse, vaultAPYsResponse] = await Promise.all([
         fetch(`${YELAY_BACKEND_URL}/vaults?chainId=${chainId}`),
         fetch(`${YELAY_BACKEND_URL}/interest/vaults?chainId=${chainId}`),
@@ -121,7 +143,7 @@ APY: ${vault.apy}%
     args: z.infer<typeof YelayDepositSchema>,
   ): Promise<string> {
     try {
-      const chainId = wallet.getNetwork().chainId! as ChainId;
+      const chainId = this.getChainId(wallet);
       const vaultsResponse = await fetch(`${YELAY_BACKEND_URL}/vaults?chainId=${chainId}`);
       const vaults = (await vaultsResponse.json()) as VaultsDetailsResponse[];
       const vault = vaults.find(vault => vault.address === args.vaultAddress);
@@ -178,7 +200,7 @@ Important notes:
     args: z.infer<typeof YelayRedeemSchema>,
   ): Promise<string> {
     try {
-      const chainId = wallet.getNetwork().chainId! as ChainId;
+      const chainId = this.getChainId(wallet);
       const vaultsResponse = await fetch(`${YELAY_BACKEND_URL}/vaults?chainId=${chainId}`);
       const vaults = (await vaultsResponse.json()) as VaultsDetailsResponse[];
       const vault = vaults.find(vault => vault.address === args.vaultAddress);
@@ -226,7 +248,7 @@ It takes:
   })
   async claim(wallet: EvmWalletProvider, args: z.infer<typeof YelayClaimSchema>): Promise<string> {
     try {
-      const chainId = wallet.getNetwork().chainId! as ChainId;
+      const chainId = this.getChainId(wallet);
       const claimRequestResponse = await fetch(
         `${YELAY_BACKEND_URL}/claim-proof?chainId=${chainId}&u=${wallet.getAddress()}&p=${RETAIL_POOL_ID}&v=${args.vaultAddress}`,
       );
@@ -256,7 +278,7 @@ It takes:
           )
           .join("\n");
       } catch (error) {
-        return `Error claiming yield from Yelay Vault: ${error}`;
+        return `Error claiming from Yelay Vault: ${error}`;
       }
     } catch (error) {
       return `Error obtaining proof for yield to claim from Yelay Vault: ${error}`;
@@ -284,7 +306,7 @@ It takes:
     args: z.infer<typeof YelayBalanceSchema>,
   ): Promise<string> {
     try {
-      const chainId = wallet.getNetwork().chainId! as ChainId;
+      const chainId = this.getChainId(wallet);
       const vaultsResponse = await fetch(`${YELAY_BACKEND_URL}/vaults?chainId=${chainId}`);
       const vaults = (await vaultsResponse.json()) as VaultsDetailsResponse[];
       const vault = vaults.find(vault => vault.address === args.vaultAddress);
@@ -330,10 +352,10 @@ It takes:
   }
 
   /**
-   * Checks if this provider supports the given network.
+   * Checks if the provider supports the given network.
    *
-   * @param network - The network to check support for
-   * @returns True if the network is supported
+   * @param network - The network to check.
+   * @returns True if the network is supported, false otherwise.
    */
   supportsNetwork(network: Network): boolean {
     return (
